@@ -310,17 +310,20 @@ export function CardLancamento({ lancamento, cardIdx = 0, haptic }) {
             <style>{`@keyframes novoShine{0%{transform:translateX(-150%) skewX(-20deg);opacity:0}15%{opacity:1}45%{transform:translateX(350%) skewX(-20deg);opacity:1}55%,100%{transform:translateX(350%) skewX(-20deg);opacity:0}}`}</style>
 
             <div style={{ position:'absolute', left:16, right:16, bottom:16, zIndex:3 }}>
-                <div className="flex items-center gap-1.5" style={{ fontSize:12, color:'#C6C8E4', fontWeight:600 }}><MapPin size={13}/><span>{lancamento.localidade} - {lancamento.zona}</span></div>
+                <div className="flex items-center gap-1.5" style={{ fontSize:12, color:'#C6C8E4', fontWeight:600 }}><MapPin size={13}/><span>{lancamento.rotulo}</span></div>
                 <h3 style={{ margin:'4px 0 0', fontSize:22, fontWeight:800, lineHeight:1.2, color:'#fff' }}>Novo empreendimento</h3>
                 <div style={{ marginTop:2, fontSize:13, color:'#E6E8FA' }}>Nome em breve</div>
                 <div style={{ marginTop:10, fontSize:11, fontWeight:700, letterSpacing:'0.08em', textTransform:'uppercase', color:'#C6C8E4' }}>Lançamento {dataBR}</div>
                 {c.estado === 'contando' && (
-                    <div style={{ display:'flex', gap:6, marginTop:6 }}>
-                        {[['dias', c.dias], ['h', c.horas], ['min', c.min], ['s', c.seg]].map(([l, v]) => (
-                            <div key={l} style={{ flex:1, textAlign:'center', padding:'6px 0 5px', borderRadius:12, background:'rgba(255,255,255,0.16)', backdropFilter:'blur(14px) saturate(140%)', WebkitBackdropFilter:'blur(14px) saturate(140%)', border:'1px solid rgba(255,255,255,0.25)' }}>
-                                <div style={{ fontSize:20, fontWeight:900, lineHeight:1, fontVariantNumeric:'tabular-nums' }}>{l === 'dias' ? v : pad(v)}</div>
-                                <div style={{ fontSize:9.5, fontWeight:700, letterSpacing:'0.1em', textTransform:'uppercase', color:'#C6C8E4', marginTop:3 }}>{l}</div>
-                            </div>
+                    <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'center', gap:2, marginTop:8, padding:'9px 10px 7px', borderRadius:18, background:'rgba(10,14,40,0.45)', backdropFilter:'blur(16px) saturate(150%)', WebkitBackdropFilter:'blur(16px) saturate(150%)', border:'1px solid rgba(255,255,255,0.18)', boxShadow:'inset 0 1px 0 rgba(255,255,255,0.15)' }}>
+                        {[['dias', c.dias], ['horas', c.horas], ['min', c.min], ['seg', c.seg]].map(([l, v], k) => (
+                            <React.Fragment key={l}>
+                                {k > 0 && <span style={{ fontSize:24, fontWeight:300, lineHeight:'28px', color:'#ff9440', padding:'0 2px' }}>:</span>}
+                                <div style={{ flex:1, textAlign:'center' }}>
+                                    <div style={{ fontSize:28, fontWeight:800, lineHeight:'28px', letterSpacing:'-0.02em', fontVariantNumeric:'tabular-nums', color: l === 'seg' ? '#ff9440' : '#fff' }}>{pad(v)}</div>
+                                    <div style={{ fontSize:9, fontWeight:700, letterSpacing:'0.16em', textTransform:'uppercase', color:'#C6C8E4', marginTop:4 }}>{l}</div>
+                                </div>
+                            </React.Fragment>
                         ))}
                     </div>
                 )}

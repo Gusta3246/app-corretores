@@ -780,11 +780,13 @@ export default function App() {
         setTimeout(() => { setCpfToast(prev => (prev === cpfGerado ? null : prev)); }, 5000);
     };
 
-    const generatePdfPreview = async (file) => {
+    const ehErroSenha = (e) => !!e && (e.name === 'PasswordException' || /password/i.test(e.message || ''));
+
+    const generatePdfPreview = async (file, password) => {
         try {
             await waitForPdfJs();
             const arrayBuffer = await file.arrayBuffer();
-            const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer, ...(password ? { password } : null) }).promise;
             const page = await pdf.getPage(1);
             const viewport = page.getViewport({ scale: 1.5 });
             const canvas = document.createElement('canvas');
@@ -797,6 +799,7 @@ export default function App() {
             if (pdf.destroy) pdf.destroy();
             return { url: canvas.toDataURL('image/jpeg', 0.8), numPages };
         } catch (e) {
+            if (ehErroSenha(e)) return { needsPassword: true };
             return null;
         }
     };
@@ -814,6 +817,7 @@ export default function App() {
             let numPages = null;
             let broken = false;
             let brokenMsg = '';
+            let needsPassword = false;
             if (file.type.startsWith('image/')) {
                 previewUrl = URL.createObjectURL(file);
                 // confere se o navegador consegue abrir a imagem (evita travar na hora de gerar o PDF)
@@ -831,9 +835,10 @@ export default function App() {
                 }
             } else {
                 const pr = await generatePdfPreview(file);
-                if (pr) { previewUrl = pr.url; numPages = pr.numPages; }
+                if (pr && pr.needsPassword) needsPassword = true;
+                else if (pr) { previewUrl = pr.url; numPages = pr.numPages; }
             }
-            return { id: Math.random().toString(36).substring(2, 9), file, name: file.name, previewUrl, numPages, broken, brokenMsg, ...(aceitos.length === 1 && extra ? extra : {}) };
+            return { id: Math.random().toString(36).substring(2, 9), file, name: file.name, previewUrl, numPages, broken, brokenMsg, needsPassword, ...(aceitos.length === 1 && extra ? extra : {}) };
         }));
         setPendingDocs(prev => [...prev, ...novos]);
         const avisos = [];
@@ -943,7 +948,7 @@ export default function App() {
         const touch = e.touches[0];
         if (!dragTouchAtivo.current) {
             // moveu antes de segurar: é rolagem, cancela o arrastar
-            if (Math.abs(touch.clientX - touchStartXY.current.x) > 8 || Math.abs(touch.clientY - touchStartXY.current.y) > 8) cancelTouchHold();
+            if (Math.abs(touch.clientX - touchStartXY.current.x) > 14 || Math.abs(touch.clientY - touchStartXY.current.y) > 14) cancelTouchHold();
             return;
         }
         setDragGhostPos({ x: touch.clientX, y: touch.clientY });
@@ -1003,13 +1008,13 @@ export default function App() {
     const MAX_PDF_BYTES = 10 * 1024 * 1024; // 10MB
 
     // Conta as páginas de um PDF SEM renderizar nada (leitura leve, só para decidir a escala ideal)
-    const getPdfPageCount = async (arrayBuffer) => {
+    const getPdfPageCount = async (arrayBuffer, password) => {
         try {
             await waitForPdfJs();
             const dataCopy = arrayBuffer.slice(0);
             const pdfDoc = await window.pdfjsLib.getDocument({
                 data: new Uint8Array(dataCopy),
-                password: '',
+                ...(password ? { password } : null),
                 disableRange: true,
                 disableStream: true,
             }).promise;
@@ -1022,12 +1027,12 @@ export default function App() {
     };
 
     // Renderiza todas as páginas de um PDF em canvases (uma vez só, na maior resolução)
-    const pdfToCanvases = async (arrayBuffer, scale = 3.0) => {
+    const pdfToCanvases = async (arrayBuffer, scale = 3.0, password) => {
         await waitForPdfJs();
         const dataCopy = arrayBuffer.slice(0);
         const loadingTask = window.pdfjsLib.getDocument({
             data: new Uint8Array(dataCopy),
-            password: '',
+            ...(password ? { password } : null),
             disableRange: true,
             disableStream: true,
         });
@@ -1188,7 +1193,7 @@ export default function App() {
                     // PDF criptografado (ex.: Carteira de Trabalho Digital / Dataprev, AES).
                     // O pdf-lib NÃO descriptografa: copiar as páginas gera páginas em BRANCO.
                     // Por isso renderizamos com o pdf.js (que abre com senha vazia) e embutimos como imagem.
-                    const canvases = await pdfToCanvases(bytes, 2.5);
+                    const canvases = await pdfToCanvases(bytes, 2.5, doc.pdfPassword);
                     const edits = getEdits(doc, canvases.length).filter(e => !e.del);
                     const pages = [];
                     for (const e of edits) {
@@ -1249,6 +1254,17 @@ export default function App() {
             setGenError(`Remova ou troque os arquivos que não abrem: ${quebrados.map(d => d.name).join(', ')}.`);
             return;
         }
+        // PDFs protegidos por senha: pede a senha (pdf.js não abre sem ela)
+        for (const d of pendingDocs) {
+            if (d.file.type === 'application/pdf' && d.needsPassword && !d.pdfPassword) {
+                const pw = window.prompt(`O PDF "${d.name}" é protegido por senha.\nDigite a senha para incluir na pasta (ou cancele e remova o arquivo):`);
+                if (!pw) { setGenError(`"${d.name}" é protegido por senha. Informe a senha ou remova o arquivo.`); return; }
+                const pr = await generatePdfPreview(d.file, pw);
+                if (!pr || pr.needsPassword) { setGenError(`Senha incorreta para "${d.name}".`); return; }
+                d.pdfPassword = pw; d.needsPassword = false;
+                updateDoc(d.id, { pdfPassword: pw, needsPassword: false, previewUrl: pr.url, numPages: pr.numPages });
+            }
+        }
         setIsChatLoading(true);
         setProg(1, 'Preparando...');
         try {
@@ -1271,7 +1287,7 @@ export default function App() {
                     if (doc.file.type === 'application/pdf') {
                         const arrayBuffer = await doc.file.arrayBuffer();
                         doc._arrayBuffer = arrayBuffer; // reaproveita, evita ler o arquivo 2x
-                        totalPages += await getPdfPageCount(arrayBuffer);
+                        totalPages += await getPdfPageCount(arrayBuffer, doc.pdfPassword);
                     } else {
                         totalPages += 1;
                     }
@@ -1284,7 +1300,7 @@ export default function App() {
                 for (const doc of pendingDocs) {
                     if (doc.file.type === 'application/pdf') {
                         const arrayBuffer = doc._arrayBuffer || await doc.file.arrayBuffer();
-                        const canvases = await pdfToCanvases(arrayBuffer, renderScale);
+                        const canvases = await pdfToCanvases(arrayBuffer, renderScale, doc.pdfPassword);
                         getEdits(doc, canvases.length).filter(e => !e.del).forEach((e) => {
                             pages.push(rotateCanvasPage(canvases[e.i], ((doc.rotation || 0) + e.rot) % 360));
                         });
@@ -1339,7 +1355,8 @@ export default function App() {
             setTimeout(() => setShowLightning(false), 2800);
         } catch (error) {
             console.error('Erro ao gerar PDF:', error);
-            const msg = error && error.message ? error.message : 'erro desconhecido';
+            let msg = error && error.message ? error.message : 'erro desconhecido';
+            if (ehErroSenha(error)) msg = 'Um dos PDFs é protegido por senha e não abriu. Remova-o da pasta ou adicione uma versão sem senha.';
             setGenError(`Não foi possível gerar o PDF. ${msg}`);
             setChatMessages(prev => [...prev, { role: 'bot', content: `Ops, algo não deu certo ao gerar o arquivo. 😕\n\nDetalhe: ${msg}` }]);
         }
@@ -3978,7 +3995,9 @@ export default function App() {
                                         key={doc.id}
                                         data-doc-index={index}
                                         draggable={desktopPtr}
-                                        onDragStart={(e) => handleDragStart(e, index)}
+                                        onPointerDown={(e) => { e.currentTarget.draggable = e.pointerType === 'mouse'; }}
+                                        onContextMenu={(e) => e.preventDefault()}
+                                        onDragStart={(e) => { if (dragTouchAtivo.current || e.currentTarget.draggable === false) { e.preventDefault(); return; } handleDragStart(e, index); }}
                                         onDragEnd={handleDragEnd}
                                         onDragOver={handleDragOver}
                                         onDrop={(e) => handleDrop(e, index)}
@@ -4001,7 +4020,7 @@ export default function App() {
                                             {doc.previewUrl ? (
                                                 <>
                                                     <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', willChange: 'transform', transform: `rotate(${doc.rotation || 0}deg)`, transformOrigin: 'center center' }}>
-                                                        <img src={doc.previewUrl} alt="preview" className="w-full h-full object-cover" />
+                                                        <img src={doc.previewUrl} alt="preview" draggable={false} onContextMenu={(e) => e.preventDefault()} className="w-full h-full object-cover" style={{ WebkitUserDrag: 'none', WebkitTouchCallout: 'none', pointerEvents: 'none' }} />
                                                     </div>
                                                     {doc.file.type === 'application/pdf' && (
                                                         <div className="absolute top-1.5 right-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full" style={pastaChip}>{doc.numPages ? (keptPageCount(doc) === doc.numPages ? `PDF · ${doc.numPages}p` : `PDF · ${keptPageCount(doc)}/${doc.numPages}p`) : 'PDF'}</div>
@@ -4010,7 +4029,7 @@ export default function App() {
                                             ) : (
                                                 <div className="flex flex-col items-center gap-1 text-slate-400">
                                                     <FileIcon size={36} className="text-red-400" />
-                                                    <span className="text-[11px] font-black uppercase tracking-widest">PDF</span>
+                                                    <span className="text-[11px] font-black uppercase tracking-widest">{doc.needsPassword ? "🔒 Senha" : "PDF"}</span>
                                                 </div>
                                             )}
                                         <div className="absolute inset-0 z-[6] pointer-events-none flex items-end">

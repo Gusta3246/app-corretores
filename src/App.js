@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Search, ExternalLink, MapPin, BookOpen, Star, ChevronDown, ChevronRight, FileText, TableProperties, BookMarked, HelpCircle, Calculator, X, Wand2, File as FileIcon, Trash2, FolderPlus, Plus, MessageCircle, Moon, Sun, AlertTriangle, Book, RotateCw, RotateCcw, Phone, CreditCard, Copy, Check, Eye, EyeOff, Smartphone, Globe, Gem, Hexagon, Menu, Landmark, Camera, Share2, Download, ArrowUp, ArrowDown, SlidersHorizontal, FileSpreadsheet, FolderUp, FolderOpen, Home, ClipboardList } from 'lucide-react';
-import { revistasDataLocal, utilitariosData, frasesMotivacionais, imagensEquipeDiarias, dayIndex, getPeriodo, getPeriodoIndex } from './data/dados.js';
+import { revistasDataLocal, lancamentosDestaque, utilitariosData, frasesMotivacionais, imagensEquipeDiarias, dayIndex, getPeriodo, getPeriodoIndex } from './data/dados.js';
 import { VIDEOS_POR_PERIODO } from './data/midiaDiaria.js';
-import { CardRevista, CarrosselComFade, RevistaCloseButton } from './components/Componentes.jsx';
+import { CardRevista, CardLancamento, CarrosselComFade, RevistaCloseButton } from './components/Componentes.jsx';
 import CalculadoraTabelaDireta from './components/CalculadoraTabelaDireta.jsx';
 import { LOGO_HEADER_URL, LOGO_SPLASH_URL } from './theme/brand.js';
 import { GRUPOS_MENU } from './data/atalhos.js';
@@ -2640,6 +2640,17 @@ export default function App() {
                         `}</style>
                         {usarCategorias && filteredRevistas.length > 0 ? (
                             <div className="flex flex-col gap-8">
+                                {activeBrand === 'Direcional' && (
+                                    <section>
+                                        <div style={{ display:'flex', alignItems:'baseline', gap:12, marginBottom:10 }}>
+                                            <h3 style={{ margin:0, fontSize:22, fontWeight:800, color: modoNoturno ? '#fff' : '#1e293b' }}>Em destaque</h3>
+                                            <span style={{ flex:1, fontSize:13, color: modoNoturno ? 'rgba(255,255,255,0.6)' : '#64748b' }}>Breves lançamentos</span>
+                                        </div>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                            {lancamentosDestaque.map((l, i) => (<CardLancamento key={l.id} lancamento={l} cardIdx={i} haptic={haptic}/>))}
+                                        </div>
+                                    </section>
+                                )}
                                 {linhasCategoria.map(cat => (
                                     <section key={cat.id}>
                                         <div style={{ display:'flex', alignItems:'baseline', gap:12, marginBottom:6 }}>

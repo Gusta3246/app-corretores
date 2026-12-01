@@ -34,6 +34,14 @@ export const REVISTA_LOGO_MAP = {
 const D = 'https://www.direcional.com.br/wp-content/uploads';
 const R = 'https://www.rivaincorporadora.com.br/wp-content/uploads';
 
+// === CARDS DE DESTAQUE — BREVES LANÇAMENTOS ===
+// Sem nome definido ainda: exibem "Breve lançamento". Lago Azul não mostra data de entrega.
+export const DATA_LANCAMENTO = '2026-12-04'; // AAAA-MM-DD (horário de Manaus)
+export const lancamentosDestaque = [
+  { id: 'lanc-lago-azul', localidade: 'Lago Azul', zona: 'Zona Norte', foto: 'https://i.postimg.cc/ZRSWdQ1q/Gemini-Generated-Image-w11pr6w11pr6w11p.jpg', dataLancamento: DATA_LANCAMENTO },
+  { id: 'lanc-jardim-norte', localidade: 'Jardim Norte', zona: 'Zona Norte', foto: 'https://i.postimg.cc/1trfcHQ8/Entrada-de-Condominio-Moderno.png', dataLancamento: DATA_LANCAMENTO },
+];
+
 export const revistasDataLocal = [
   { id: 23, title: "Campo das Torres", brand: "Direcional", region: "Lago Azul - Zona Norte", size: "36m²", bedrooms: "2 quartos", flooring: "Cozinha, banheiro e lavatório", entrega: "11/2029", obraPercent: 0, rendaMinima: 2800, pinned: true, destaqueAte: "2026-11-05T23:59:59-04:00",
     cover: "https://i.postimg.cc/bwfzcvF2/Copia-de-Guarita-REV03HR.jpg",

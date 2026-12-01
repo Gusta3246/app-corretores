@@ -271,6 +271,70 @@ function CapaRevista({ revista }) {
     );
 }
 
+// Contagem regressiva até 00:00 (horário de Manaus, UTC-4) da data AAAA-MM-DD
+function useContagem(dataISO) {
+    const [agora, setAgora] = useState(() => Date.now());
+    useEffect(() => { const t = setInterval(() => setAgora(Date.now()), 1000); return () => clearInterval(t); }, []);
+    const [a, m, d] = dataISO.split('-').map(Number);
+    const alvo = Date.UTC(a, m - 1, d, 4, 0, 0);       // 00:00 em Manaus
+    const fim = alvo + 24 * 3600 * 1000;
+    if (agora >= fim) return { estado: 'passou' };
+    if (agora >= alvo) return { estado: 'hoje' };
+    const s = Math.floor((alvo - agora) / 1000);
+    return { estado: 'contando', dias: Math.floor(s / 86400), horas: Math.floor(s % 86400 / 3600), min: Math.floor(s % 3600 / 60), seg: s % 60 };
+}
+
+// ── CardLancamento ───────────────────────────────────────────────
+// Card de destaque para "breve lançamento" (empreendimento ainda sem nome).
+export function CardLancamento({ lancamento, cardIdx = 0, haptic }) {
+    const [erro, setErro] = useState(false);
+    const c = useContagem(lancamento.dataLancamento);
+    const [ya, ym, yd] = lancamento.dataLancamento.split('-');
+    const dataBR = `${yd}/${ym}/${ya}`;
+    const pad = (n) => String(n).padStart(2, '0');
+    return (
+        <div className="card-entry overflow-hidden group" onClick={() => haptic && haptic()}
+            style={{ animationDelay:`${cardIdx*90}ms`, position:'relative', height:270, borderRadius:24, color:'#fff', background:'linear-gradient(135deg,#2563eb 0%,#0f2a5c 100%)', isolation:'isolate' }}>
+            {!erro && (
+                <img src={lancamento.foto} alt={`Breve lançamento — ${lancamento.localidade}`} referrerPolicy="no-referrer" loading="lazy" decoding="async" onError={() => setErro(true)}
+                    className="group-hover:scale-110 transition-transform duration-700 ease-out"
+                    style={{ position:'absolute', inset:0, width:'100%', height:'100%', objectFit:'cover', zIndex:0 }}/>
+            )}
+            <div className="pointer-events-none" style={{ position:'absolute', inset:0, zIndex:1, background:'linear-gradient(to bottom, rgba(14,15,36,0.35) 0%, rgba(14,15,36,0) 35%, rgba(14,15,36,0.55) 70%, rgba(14,15,36,0.88) 100%)' }}/>
+            <div className="absolute inset-0 pointer-events-none overflow-hidden" style={{ zIndex:2 }}><div className="card-shimmer-sweep" style={{ position:'absolute', top:0, left:0, width:'55%', height:'100%', background:'linear-gradient(105deg, transparent 0%, rgba(255,255,255,0.32) 50%, transparent 100%)', transform:'translateX(-150%) skewX(-18deg)' }}/></div>
+
+            <div style={{ position:'absolute', top:12, left:12, zIndex:3, padding:'5px 12px', borderRadius:999, overflow:'hidden', background:'linear-gradient(135deg,#ff7a18,#ff9440)', fontSize:11, fontWeight:900, letterSpacing:'0.12em', textTransform:'uppercase', boxShadow:'0 4px 14px rgba(255,122,24,0.45)' }}>
+                Breve lançamento
+                <span style={{ position:'absolute', top:0, left:0, width:'40%', height:'100%', background:'rgba(255,255,255,0.4)', animation:'novoShine 5s ease-in-out infinite' }}/>
+            </div>
+            <style>{`@keyframes novoShine{0%{transform:translateX(-150%) skewX(-20deg);opacity:0}15%{opacity:1}45%{transform:translateX(350%) skewX(-20deg);opacity:1}55%,100%{transform:translateX(350%) skewX(-20deg);opacity:0}}`}</style>
+
+            <div style={{ position:'absolute', left:16, right:16, bottom:16, zIndex:3 }}>
+                <div className="flex items-center gap-1.5" style={{ fontSize:12, color:'#C6C8E4', fontWeight:600 }}><MapPin size={13}/><span>{lancamento.localidade} - {lancamento.zona}</span></div>
+                <h3 style={{ margin:'4px 0 0', fontSize:22, fontWeight:800, lineHeight:1.2, color:'#fff' }}>Novo empreendimento</h3>
+                <div style={{ marginTop:2, fontSize:13, color:'#E6E8FA' }}>Nome em breve</div>
+                <div style={{ marginTop:10, fontSize:11, fontWeight:700, letterSpacing:'0.08em', textTransform:'uppercase', color:'#C6C8E4' }}>Lançamento {dataBR}</div>
+                {c.estado === 'contando' && (
+                    <div style={{ display:'flex', gap:6, marginTop:6 }}>
+                        {[['dias', c.dias], ['h', c.horas], ['min', c.min], ['s', c.seg]].map(([l, v]) => (
+                            <div key={l} style={{ flex:1, textAlign:'center', padding:'6px 0 5px', borderRadius:12, background:'rgba(255,255,255,0.16)', backdropFilter:'blur(14px) saturate(140%)', WebkitBackdropFilter:'blur(14px) saturate(140%)', border:'1px solid rgba(255,255,255,0.25)' }}>
+                                <div style={{ fontSize:20, fontWeight:900, lineHeight:1, fontVariantNumeric:'tabular-nums' }}>{l === 'dias' ? v : pad(v)}</div>
+                                <div style={{ fontSize:9.5, fontWeight:700, letterSpacing:'0.1em', textTransform:'uppercase', color:'#C6C8E4', marginTop:3 }}>{l}</div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+                {c.estado === 'hoje' && (
+                    <div style={{ marginTop:6, padding:'10px 0', borderRadius:14, textAlign:'center', fontSize:24, fontWeight:900, letterSpacing:'0.04em', background:'linear-gradient(135deg,#ff7a18,#ff9440)', boxShadow:'0 6px 20px rgba(255,122,24,0.5)' }}>É hoje! 🎉</div>
+                )}
+                {c.estado === 'passou' && (
+                    <div style={{ marginTop:6, padding:'8px 0', borderRadius:14, textAlign:'center', fontSize:14, fontWeight:800, background:'rgba(255,255,255,0.16)', border:'1px solid rgba(255,255,255,0.25)' }}>Lançamento realizado</div>
+                )}
+            </div>
+        </div>
+    );
+}
+
 // ── CardRevista ──────────────────────────────────────────────────
 export function CardRevista({ revista, cardIdx, modoNoturno, haptic, setPdfLeitor, setSelectedPois, setPdfLeitorLogoAnim, onVerOnibus, captureZoomOrigin }) {
     const DELAY = 15000;

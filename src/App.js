@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
-import { Search, ExternalLink, MapPin, BookOpen, Star, ChevronDown, ChevronRight, FileText, TableProperties, BookMarked, HelpCircle, Calculator, X, Wand2, File as FileIcon, Trash2, FolderPlus, Plus, MessageCircle, Moon, Sun, AlertTriangle, Book, RotateCw, RotateCcw, Phone, CreditCard, Copy, Check, Eye, EyeOff, Smartphone, Globe, Gem, Hexagon, Menu, Landmark, Camera, Share2, Download, ArrowUp, ArrowDown, SlidersHorizontal, FileSpreadsheet, FolderUp, FolderOpen, Home, ClipboardList } from 'lucide-react';
+import { Search, ExternalLink, MapPin, BookOpen, Star, ChevronDown, ChevronRight, FileText, TableProperties, BookMarked, HelpCircle, Calculator, X, Wand2, File as FileIcon, Trash2, FolderPlus, Plus, MessageCircle, Moon, Sun, AlertTriangle, Book, RotateCw, RotateCcw, Phone, CreditCard, Copy, Check, Eye, EyeOff, Smartphone, Globe, Gem, Hexagon, Menu, Landmark, Camera, Share2, Download, ArrowUp, ArrowDown, SlidersHorizontal, FileSpreadsheet, FolderUp, FolderOpen, Home, ClipboardList, Lock, Unlock } from 'lucide-react';
 import { revistasDataLocal, lancamentosDestaque, utilitariosData, frasesMotivacionais, imagensEquipeDiarias, dayIndex, getPeriodo, getPeriodoIndex } from './data/dados.js';
 import { VIDEOS_POR_PERIODO } from './data/midiaDiaria.js';
 import { CardRevista, CardLancamento, CarrosselComFade, RevistaCloseButton } from './components/Componentes.jsx';
@@ -160,6 +160,7 @@ export default function App() {
         'cfabi.direcionalvendas@gmail.com',
         'cj.direcionalvendas@gmail.com',
         'israel.r.direcionalvendas@gmail.com',
+        'isabellabarbosadirecionalvenda@gmail.com',
     ];
     const validateLoginEmail = (input) => {
         const norm = (input || '').toLowerCase().trim().replace(/\s+/g, '');
@@ -695,7 +696,12 @@ export default function App() {
         const t = setTimeout(() => { try { nomeInputRef.current?.focus({ preventScroll: true }); } catch { /* ignora */ } }, 320);
         return () => clearTimeout(t);
     }, [isFinalizingFolder]);
-    const vv = useVisualViewport(isFinalizingFolder); // área visível (sem o teclado) para o modal de renomear
+    const [unlockDoc, setUnlockDoc] = useState(null);            // PDF com senha em desbloqueio
+    const [unlockPw, setUnlockPw] = useState('');
+    const [unlockErr, setUnlockErr] = useState('');
+    const [unlocking, setUnlocking] = useState(false);
+    const [unlockShow, setUnlockShow] = useState(false);
+    const vv = useVisualViewport(isFinalizingFolder || !!unlockDoc); // área visível (sem o teclado) para o modal de renomear
     const [showLightning, setShowLightning] = useState(false);
     const [pendingDocs, setPendingDocs] = useState([]);
     const [segSel, setSegSel] = useState(null);
@@ -841,6 +847,8 @@ export default function App() {
             return { id: Math.random().toString(36).substring(2, 9), file, name: file.name, previewUrl, numPages, broken, brokenMsg, needsPassword, ...(aceitos.length === 1 && extra ? extra : {}) };
         }));
         setPendingDocs(prev => [...prev, ...novos]);
+        const comSenha = novos.find(d => d.needsPassword);
+        if (comSenha) { setUnlockPw(''); setUnlockErr(''); setUnlockShow(false); setUnlockDoc(comSenha); }
         const avisos = [];
         if (rejeitados.length) avisos.push(`Ignorado (só imagens e PDF): ${rejeitados.join(', ')}.`);
         novos.filter(d => d.broken).forEach(d => avisos.push(`"${d.name}": ${d.brokenMsg}`));
@@ -1254,16 +1262,12 @@ export default function App() {
             setGenError(`Remova ou troque os arquivos que não abrem: ${quebrados.map(d => d.name).join(', ')}.`);
             return;
         }
-        // PDFs protegidos por senha: pede a senha (pdf.js não abre sem ela)
-        for (const d of pendingDocs) {
-            if (d.file.type === 'application/pdf' && d.needsPassword && !d.pdfPassword) {
-                const pw = window.prompt(`O PDF "${d.name}" é protegido por senha.\nDigite a senha para incluir na pasta (ou cancele e remova o arquivo):`);
-                if (!pw) { setGenError(`"${d.name}" é protegido por senha. Informe a senha ou remova o arquivo.`); return; }
-                const pr = await generatePdfPreview(d.file, pw);
-                if (!pr || pr.needsPassword) { setGenError(`Senha incorreta para "${d.name}".`); return; }
-                d.pdfPassword = pw; d.needsPassword = false;
-                updateDoc(d.id, { pdfPassword: pw, needsPassword: false, previewUrl: pr.url, numPages: pr.numPages });
-            }
+        // PDFs protegidos por senha precisam ser desbloqueados antes (pdf.js não abre sem a senha)
+        const travado = pendingDocs.find(d => d.file.type === 'application/pdf' && d.needsPassword);
+        if (travado) {
+            setIsFinalizingFolder(false);
+            setUnlockPw(''); setUnlockErr(''); setUnlockShow(false); setUnlockDoc(travado);
+            return;
         }
         setIsChatLoading(true);
         setProg(1, 'Preparando...');
@@ -1361,6 +1365,40 @@ export default function App() {
             setChatMessages(prev => [...prev, { role: 'bot', content: `Ops, algo não deu certo ao gerar o arquivo. 😕\n\nDetalhe: ${msg}` }]);
         }
         setIsChatLoading(false);
+    };
+
+    // Remove a senha: abre o PDF com a senha informada, redesenha as páginas e gera um PDF novo, sem proteção.
+    // (As páginas viram imagem: o texto deixa de ser selecionável, mas o arquivo abre em qualquer lugar.)
+    const desbloquearPdf = async () => {
+        const d = unlockDoc;
+        if (!d || unlocking) return;
+        if (!window.PDFLib) { setUnlockErr('Aguarde um instante, o motor de PDFs ainda está carregando.'); return; }
+        if (!unlockPw) { setUnlockErr('Digite a senha do PDF.'); return; }
+        setUnlocking(true);
+        setUnlockErr('');
+        try {
+            const buf = await d.file.arrayBuffer();
+            const canvases = await pdfToCanvases(buf, 2.5, unlockPw);
+            const out = await window.PDFLib.PDFDocument.create();
+            for (const pg of canvases) {
+                const jpg = await canvasToJpegBytes(pg.canvas, 0.88);
+                const emb = await out.embedJpg(jpg);
+                const page = out.addPage([pg.widthPt, pg.heightPt]);
+                page.drawImage(emb, { x: 0, y: 0, width: pg.widthPt, height: pg.heightPt });
+            }
+            const bytes = await out.save();
+            const nome = `${d.name.replace(/\.pdf$/i, '')}_sem_senha.pdf`;
+            const novo = new File([bytes], nome, { type: 'application/pdf' });
+            const pr = await generatePdfPreview(novo);
+            updateDoc(d.id, { file: novo, name: nome, previewUrl: pr && pr.url ? pr.url : d.previewUrl, numPages: pr && pr.numPages ? pr.numPages : canvases.length, needsPassword: false, pdfPassword: undefined, pageEdits: undefined, _arrayBuffer: undefined });
+            setUnlockDoc(null);
+            setUnlockPw('');
+            setFolderNotice(`Senha removida de "${d.name}".`);
+            haptic('medium');
+        } catch (e) {
+            setUnlockErr(ehErroSenha(e) ? 'Senha incorreta. Tente novamente.' : `Não foi possível desbloquear. ${e && e.message ? e.message : ''}`);
+        }
+        setUnlocking(false);
     };
 
     const removeDoc = (id) => {
@@ -4072,6 +4110,9 @@ export default function App() {
                                         {desktopPtr && (
                                             <button aria-label="Visualizar" className={ab(!!selDoc)} onClick={(e) => { haptic('light'); captureZoomOrigin(e); setFullscreenDoc(selDoc); }}><Eye size={20} />Ver</button>
                                         )}
+                                        {selDoc && selDoc.needsPassword && (
+                                            <button aria-label="Remover senha" className={ab(true)} style={{ color: '#fbbf24' }} onClick={() => { haptic('light'); setUnlockPw(''); setUnlockErr(''); setUnlockShow(false); setUnlockDoc(selDoc); }}><Unlock size={desktopPtr ? 20 : 22} />{desktopPtr && 'Remover senha'}</button>
+                                        )}
                                         <button aria-label="Girar" className={ab(!!selDoc && !selDoc.broken)} onClick={() => { haptic('light'); updateDoc(selDoc.id, { rotation: (((selDoc.rotation || 0) + 90) % 360) }); }}><RotateCw size={desktopPtr ? 20 : 22} />{desktopPtr && 'Girar'}</button>
                                         <button aria-label="Ajustar foto" className={ab(isImg)} onClick={() => { haptic('light'); setEditingDoc(selDoc); }}><SlidersHorizontal size={desktopPtr ? 20 : 22} />{desktopPtr && 'Ajustar'}</button>
                                         <button aria-label="Excluir" className={ab(!!selDoc)} style={{ color: '#ff8a8a' }} onClick={() => { haptic('heavy'); removeDoc(selDoc.id); setSelDocId(null); }}><Trash2 size={desktopPtr ? 20 : 22} />{desktopPtr && 'Excluir'}</button>
@@ -4298,6 +4339,35 @@ export default function App() {
             })()}
 
             {/* EDITOR DE FOTO e CÂMERA DO COMPUTADOR */}
+            {unlockDoc && (
+                <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4"
+                    style={{ background: 'rgba(6,10,20,0.5)', backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)', paddingBottom: vv.teclado }}
+                    onClick={() => !unlocking && setUnlockDoc(null)}>
+                    <form className="w-full sm:max-w-sm rounded-t-[28px] sm:rounded-[28px] p-6 flex flex-col gap-3"
+                        style={{ ...pastaGlass(modoNoturno, modoNoturno ? 0.7 : 0.85, 40), color: modoNoturno ? '#ffffff' : '#1c1c1e', paddingBottom: 'max(24px, calc(env(safe-area-inset-bottom) + 16px))' }}
+                        onClick={(e) => e.stopPropagation()}
+                        onSubmit={(e) => { e.preventDefault(); desbloquearPdf(); }}>
+                        <div className="flex items-center gap-2">
+                            <Lock size={18} style={{ color: '#fbbf24' }} />
+                            <p className="text-[17px] font-semibold flex-1">Remover senha do PDF</p>
+                            <button type="button" onClick={() => !unlocking && setUnlockDoc(null)} aria-label="Fechar"><X size={20} /></button>
+                        </div>
+                        <p className="text-[13px] break-all" style={{ color: modoNoturno ? 'rgba(235,235,245,0.62)' : '#6b7280' }}>{unlockDoc.name} é protegido por senha. Digite a senha para liberar o arquivo na pasta.</p>
+                        <div className="flex items-center rounded-2xl px-4" style={{ background: modoNoturno ? 'rgba(120,120,128,0.24)' : 'rgba(120,120,128,0.12)' }}>
+                            <input autoFocus type={unlockShow ? 'text' : 'password'} value={unlockPw} onChange={(e) => { setUnlockPw(e.target.value); setUnlockErr(''); }}
+                                placeholder="Senha do PDF" autoComplete="off" className="flex-1 bg-transparent outline-none h-12 text-[16px]" style={{ color: 'inherit' }} />
+                            <button type="button" onClick={() => setUnlockShow(v => !v)} aria-label="Mostrar senha">{unlockShow ? <EyeOff size={18} /> : <Eye size={18} />}</button>
+                        </div>
+                        {unlockErr && <p className="text-[13px] font-semibold" style={{ color: '#ff8a8a' }}>{unlockErr}</p>}
+                        <button type="submit" disabled={unlocking} className="h-[52px] rounded-full text-white font-semibold text-[16px] flex items-center justify-center gap-2 active:scale-95 transition-transform"
+                            style={{ background: '#0a64d8', opacity: unlocking ? 0.6 : 1 }}>
+                            <Unlock size={18} />{unlocking ? 'Removendo senha...' : 'Remover senha'}
+                        </button>
+                        <button type="button" disabled={unlocking} onClick={() => setUnlockDoc(null)} className="h-10 text-[14px] font-medium" style={{ color: modoNoturno ? 'rgba(235,235,245,0.62)' : '#6b7280' }}>Agora não</button>
+                    </form>
+                </div>
+            )}
+
             {editingDoc && (
                 <FotoEditor file={editingDoc.originalFile || editingDoc.file} inicial={editingDoc.ajustes} dark={modoNoturno}
                     onCancel={() => setEditingDoc(null)} onApply={aplicarFotoEditada} />

@@ -38,8 +38,8 @@ const R = 'https://www.rivaincorporadora.com.br/wp-content/uploads';
 // Sem nome definido ainda: exibem "Breve lançamento". Lago Azul não mostra data de entrega.
 export const DATA_LANCAMENTO = '2026-12-04'; // AAAA-MM-DD (horário de Manaus)
 export const lancamentosDestaque = [
-  { id: 'lanc-lago-azul', localidade: 'Lago Azul', zona: 'Zona Norte', foto: 'https://i.postimg.cc/ZRSWdQ1q/Gemini-Generated-Image-w11pr6w11pr6w11p.jpg', dataLancamento: DATA_LANCAMENTO },
-  { id: 'lanc-jardim-norte', localidade: 'Jardim Norte', zona: 'Zona Norte', foto: 'https://i.postimg.cc/1trfcHQ8/Entrada-de-Condominio-Moderno.png', dataLancamento: DATA_LANCAMENTO },
+  { id: 'lanc-lago-azul', localidade: 'Lago Azul', rotulo: 'Lago Azul - Zona Norte', foto: 'https://i.postimg.cc/ZRSWdQ1q/Gemini-Generated-Image-w11pr6w11pr6w11p.jpg', dataLancamento: DATA_LANCAMENTO },
+  { id: 'lanc-jardim-norte', localidade: 'Jardim Norte', rotulo: 'Próximo do Shopping Via Norte', foto: 'https://i.postimg.cc/1trfcHQ8/Entrada-de-Condominio-Moderno.png', dataLancamento: DATA_LANCAMENTO },
 ];
 
 export const revistasDataLocal = [

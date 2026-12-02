@@ -51,7 +51,7 @@ export const revistasDataLocal = [
   { id: 22, title: "Encontro das Águas", brand: "Direcional", region: "Ponta Negra - Zona Oeste", size: "41m²", bedrooms: "2 quartos", flooring: "Todo o apê", entrega: "11/2029", obraPercent: 0, rendaMinima: 4800, pinned: true, destaqueAte: "2026-11-05T23:59:59-04:00",
     cover: "https://i.postimg.cc/ncYcGFNQ/Guarita.jpg",
     fotosExtras: [],
-    link: "https://drive.google.com/file/d/1s-bEA7kBg_ZrDid2We2fBjknilTZXZLc/view?usp=drive_link", aliases: ["encontro das aguas", "encontro das águas", "encontro"], pois: ["Shopping Ponta Negra", "DB Ponta Negra", "Orla 92 Mall", "Supermercado Veneza", "Orla da Ponta Negra", "Praia Dourada", "Marina Tauá", "Balneário do SESC", "Aeroporto Eduardo Gomes", "Policlínica José Lins", "Colégio Século"] },
+    link: "https://drive.google.com/file/d/1xFsu7buHOwmDh6Z_n1YvOAPaRt-qHxk4/view?usp=sharing", aliases: ["encontro das aguas", "encontro das águas", "encontro"], pois: ["Shopping Ponta Negra", "DB Ponta Negra", "Orla 92 Mall", "Supermercado Veneza", "Orla da Ponta Negra", "Praia Dourada", "Marina Tauá", "Balneário do SESC", "Aeroporto Eduardo Gomes", "Policlínica José Lins", "Colégio Século"] },
 
   { id: 20, title: "Parque Ville Lírio Rosa", brand: "Direcional", region: "Lago Azul - Zona Norte", size: "41m²", bedrooms: "2 quartos", flooring: "Cozinha, banheiro e lavatório", entrega: "11/2029", obraPercent: 0, rendaMinima: 2200, pinned: true, destaqueAte: "2026-11-05T23:59:59-04:00",
     cover: "https://i.postimg.cc/HnCvd6JC/Copia-de-GUARITA-DELIVERY.jpg",

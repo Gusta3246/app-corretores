@@ -160,6 +160,7 @@ export default function App() {
         'cfabi.direcionalvendas@gmail.com',
         'cj.direcionalvendas@gmail.com',
         'israel.r.direcionalvendas@gmail.com',
+        'felipemarinho.direcionalvendas@gmail.com',
         'isabellabarbosadirecionalvenda@gmail.com',
     ];
     const validateLoginEmail = (input) => {

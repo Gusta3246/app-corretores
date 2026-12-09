@@ -22,13 +22,15 @@ export const LOGOS_EMPREENDIMENTO = {
   moratta: "https://i.postimg.cc/bvTVQqdd/248-3-LOGO-MORATTA-FIORE-PRETO-V1F.png",
   grand_golf: "https://i.postimg.cc/MKYgtdBn/Copia-de-468-2-LOGO-GRAND-GOLF-V1F-Prancheta-1.png",
   campo_torres: "https://i.postimg.cc/mrMCZhT0/Copia-de-23-4-OFF-DIRE-Logo-Campos-das-Torres.png",
+  vila_norte: "https://i.postimg.cc/mhf3wYWr/conquista-vila-norte-sem-fundo.png",
+  parque_ville_margarida: "https://i.postimg.cc/0yGnVBNT/Logo-Parque-Ville-Margarida-245x300-jpg.png",
 };
 
 export const REVISTA_LOGO_MAP = {
   1: 'brisas', 2: 'orquidea', 3: 'village_torres', 4: 'conquista_jb',
   5: 'viva_coral', 6: 'jardim_norte', 7: 'rio_amazonas', 8: 'bosque_torres',
   9: 'lirio_azul', 10: 'boulevard_classic', 11: 'boulevard_prime',
-  22: 'encontro_aguas', 20: 'lirio_rosa', 21: 'viva_safira', 12: 'oasis_azzure', 13: 'zenith', 14: 'topazio', 16: 'rio_negro', 17: 'rio_tapajos', 18: 'moratta', 19: 'grand_golf', 23: 'campo_torres',
+  22: 'encontro_aguas', 20: 'lirio_rosa', 21: 'viva_safira', 12: 'oasis_azzure', 13: 'zenith', 14: 'topazio', 16: 'rio_negro', 17: 'rio_tapajos', 18: 'moratta', 19: 'grand_golf', 23: 'campo_torres', 24: 'vila_norte', 25: 'parque_ville_margarida',
 };
 
 const D = 'https://www.direcional.com.br/wp-content/uploads';
@@ -43,6 +45,16 @@ export const lancamentosDestaque = [
 ];
 
 export const revistasDataLocal = [
+  { id: 25, title: "Parque Ville Margarida", brand: "Direcional", region: "Lago Azul - Zona Norte", size: "41m²", bedrooms: "2 quartos", flooring: "Todo o apê", entrega: "2029", obraPercent: 0, pinned: true, destaqueAte: "2026-12-16T23:59:59-04:00",
+    cover: "https://i.postimg.cc/rm9LcJgx/Captura-de-tela-2026-12-09-131114.png",
+    fotosExtras: [],
+    link: "https://drive.google.com/file/d/1G2rRGmQMit7e3_yASUERiIHEBBLu5RAE/view?usp=drive_link", aliases: ["margarida", "parque ville margarida", "ville margarida"], pois: ["Escola Mun. Viviane Estrela (1-2 min)", "Clínica da Família C. Nicolau (1-2 min)", "Veneza Express (3-4 min)", "Nova Era Supermercado (3-4 min)", "Terminal 6 (3-4 min)", "Colégio Militar da PM VI (3-4 min)", "Shopping Via Norte (7 min)", "Hospital Delphina Aziz (10 min)", "Sumaúma Park Shopping (12 min)"] },
+
+  { id: 24, title: "Conquista Vila Norte", brand: "Direcional", region: "Santa Etelvina - Zona Norte", size: "36m²", bedrooms: "2 quartos", flooring: "Cozinha, banheiro e lavatório", entrega: "2029", obraPercent: 0, pinned: true, destaqueAte: "2026-12-16T23:59:59-04:00",
+    cover: "https://i.postimg.cc/Y2ms18QR/Captura-de-tela-2026-12-09-132152.png",
+    fotosExtras: [],
+    link: "https://drive.google.com/file/d/1RXrYd5Q-PY91c2bEA7CyIxTLwvWUn7uc/view?usp=drive_link", aliases: ["vila norte", "villa norte", "conquista vila norte"], pois: ["Shopping Via Norte (1 min)", "Havan (1 min)", "Fun Park (1 min)", "Nova Era Supermercado (1 min)", "UBS Sálvio Belota (2 min)", "Feira do Santa Etelvina (2 min)", "Terminal 06 (5 min)", "15º Distrito Policial (5-7 min)", "Hiper DB (5-7 min)", "Hospital Delphina Aziz", "Escola Dra. Viviane Estrela"] },
+
   { id: 23, title: "Campo das Torres", brand: "Direcional", region: "Lago Azul - Zona Norte", size: "36m²", bedrooms: "2 quartos", flooring: "Cozinha, banheiro e lavatório", entrega: "11/2029", obraPercent: 0, rendaMinima: 2800, pinned: true, destaqueAte: "2026-11-05T23:59:59-04:00",
     cover: "https://i.postimg.cc/bwfzcvF2/Copia-de-Guarita-REV03HR.jpg",
     fotosExtras: [],

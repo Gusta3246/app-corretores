@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Search, ExternalLink, MapPin, BookOpen, Star, ChevronDown, ChevronRight, FileText, TableProperties, BookMarked, HelpCircle, Calculator, X, Wand2, File as FileIcon, Trash2, FolderPlus, Plus, MessageCircle, Moon, Sun, AlertTriangle, Book, RotateCw, RotateCcw, Phone, CreditCard, Copy, Check, Eye, EyeOff, Smartphone, Globe, Gem, Hexagon, Menu, Landmark, Camera, Share2, Download, ArrowUp, ArrowDown, SlidersHorizontal, FileSpreadsheet, FolderUp, FolderOpen, Home, ClipboardList, Lock, Unlock } from 'lucide-react';
-import { revistasDataLocal, lancamentosDestaque, utilitariosData, frasesMotivacionais, imagensEquipeDiarias, dayIndex, getPeriodo, getPeriodoIndex } from './data/dados.js';
+import { revistasDataLocal, utilitariosData, frasesMotivacionais, imagensEquipeDiarias, dayIndex, getPeriodo, getPeriodoIndex } from './data/dados.js';
 import { VIDEOS_POR_PERIODO } from './data/midiaDiaria.js';
-import { CardRevista, CardLancamento, CarrosselComFade, RevistaCloseButton } from './components/Componentes.jsx';
+import { CardRevista, CarrosselComFade, RevistaCloseButton } from './components/Componentes.jsx';
 import CalculadoraTabelaDireta from './components/CalculadoraTabelaDireta.jsx';
 import { LOGO_HEADER_URL, LOGO_SPLASH_URL } from './theme/brand.js';
 import { GRUPOS_MENU } from './data/atalhos.js';
@@ -103,6 +103,7 @@ export default function App() {
         return LOGIN_TEAMS.some(t => t.words.every(w => norm.includes(w.toLowerCase())));
     };
     const AUTHORIZED_EMAILS = [
+        'sinaraalves.direcional@gmail.com',
         'vitoriasantos3.direcionalvenda@gmail.com',
         'gabriellaoliva.direcionalvendas@gmail.com',
         'cristianelopes.direcional@gmail.com',
@@ -2696,17 +2697,6 @@ export default function App() {
                         `}</style>
                         {usarCategorias && filteredRevistas.length > 0 ? (
                             <div className="flex flex-col gap-8">
-                                {activeBrand === 'Direcional' && (
-                                    <section>
-                                        <div style={{ display:'flex', alignItems:'baseline', gap:12, marginBottom:10 }}>
-                                            <h3 style={{ margin:0, fontSize:22, fontWeight:800, color: modoNoturno ? '#fff' : '#1e293b' }}>Em destaque</h3>
-                                            <span style={{ flex:1, fontSize:13, color: modoNoturno ? 'rgba(255,255,255,0.6)' : '#64748b' }}>Breves lançamentos</span>
-                                        </div>
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                            {lancamentosDestaque.map((l, i) => (<CardLancamento key={l.id} lancamento={l} cardIdx={i} haptic={haptic}/>))}
-                                        </div>
-                                    </section>
-                                )}
                                 {linhasCategoria.map(cat => (
                                     <section key={cat.id}>
                                         <div style={{ display:'flex', alignItems:'baseline', gap:12, marginBottom:6 }}>
@@ -3266,6 +3256,8 @@ export default function App() {
                     'Conquista Jardim Botânico':    '-2.9845565,-59.9896558',
                     'Viva Vida Coral':              '-3.01547,-60.018348',
                     'Conquista Jardim Norte':       '-2.9878435,-60.004704',
+                    'Conquista Vila Norte':         '-2.9878435,-60.004704',
+                    'Parque Ville Margarida':       '-2.9737056,-60.0065346',
                     'Viva Vida Rio Amazonas':       '-2.9835792,-60.0470611',
                     'Bosque das Torres':            '-2.9696927,-59.997579',
                     'Campo das Torres':             '-2.9696927,-59.997579',
@@ -3521,6 +3513,13 @@ export default function App() {
                         { linha: '450', nome: 'Lago Azul / Dom Pedro', cor: '#dc2626' },
                         { linha: '640', nome: 'Lago Azul / Sumaúma Park', cor: '#2563eb' },
                     ],
+                    'Parque Ville Margarida': [
+                        { linha: '120', nome: 'Lago Azul / Centro (via Torquato Tapajós)', cor: '#16a34a' },
+                        { linha: '121', nome: 'Lago Azul / Terminal 6', cor: '#4a85dc' },
+                        { linha: '122', nome: 'Lago Azul / Via Norte Shopping', cor: '#9333ea' },
+                        { linha: '450', nome: 'Lago Azul / Dom Pedro', cor: '#dc2626' },
+                        { linha: '640', nome: 'Lago Azul / Sumaúma Park', cor: '#2563eb' },
+                    ],
                     'Conquista Jardim Botânico': [
                         { linha: '040', nome: 'Nova Cidade / Centro (via Torquato)', cor: '#16a34a' },
                         { linha: '041', nome: 'Nova Cidade / Sumaúma Park', cor: '#4a85dc' },
@@ -3550,6 +3549,13 @@ export default function App() {
                         { linha: '450', nome: 'Colônia Terra Nova / Dom Pedro', cor: '#2563eb' },
                     ],
                     'Conquista Jardim Norte': [
+                        { linha: '060', nome: 'Santa Etelvina / Centro (via Torquato)', cor: '#16a34a' },
+                        { linha: '061', nome: 'Santa Etelvina / Via Norte Shopping', cor: '#4a85dc' },
+                        { linha: '062', nome: 'Santa Etelvina / Terminal 6', cor: '#9333ea' },
+                        { linha: '063', nome: 'Santa Etelvina / Sumaúma Park', cor: '#dc2626' },
+                        { linha: '450', nome: 'Santa Etelvina / Dom Pedro / Centro', cor: '#2563eb' },
+                    ],
+                    'Conquista Vila Norte': [
                         { linha: '060', nome: 'Santa Etelvina / Centro (via Torquato)', cor: '#16a34a' },
                         { linha: '061', nome: 'Santa Etelvina / Via Norte Shopping', cor: '#4a85dc' },
                         { linha: '062', nome: 'Santa Etelvina / Terminal 6', cor: '#9333ea' },

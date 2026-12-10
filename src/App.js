@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
-import { Search, ExternalLink, MapPin, BookOpen, Star, ChevronDown, ChevronRight, FileText, TableProperties, BookMarked, HelpCircle, Calculator, X, Wand2, File as FileIcon, Trash2, FolderPlus, Plus, MessageCircle, Moon, Sun, AlertTriangle, Book, RotateCw, RotateCcw, Phone, CreditCard, Copy, Check, Eye, EyeOff, Smartphone, Globe, Gem, Hexagon, Menu, Landmark, Camera, Share2, Download, ArrowUp, ArrowDown, SlidersHorizontal, FileSpreadsheet, FolderUp, FolderOpen, Home, ClipboardList, Lock, Unlock } from 'lucide-react';
+import { Search, ExternalLink, MapPin, BookOpen, Star, ChevronDown, ChevronRight, FileText, TableProperties, BookMarked, HelpCircle, Calculator, X, Wand2, File as FileIcon, Trash2, FolderPlus, Plus, MessageCircle, Moon, Sun, AlertTriangle, Book, RotateCw, RotateCcw, Phone, CreditCard, Copy, Check, Eye, EyeOff, Smartphone, Globe, Gem, Hexagon, Menu, Landmark, Camera, Share2, Download, ArrowUp, ArrowDown, SlidersHorizontal, FileSpreadsheet, FolderUp, FolderOpen, Home, ClipboardList, Lock, Unlock, FlaskConical } from 'lucide-react';
 import { revistasDataLocal, utilitariosData, frasesMotivacionais, imagensEquipeDiarias, dayIndex, getPeriodo, getPeriodoIndex } from './data/dados.js';
 import { VIDEOS_POR_PERIODO } from './data/midiaDiaria.js';
 import { CardRevista, CarrosselComFade, RevistaCloseButton } from './components/Componentes.jsx';
 import CalculadoraTabelaDireta from './components/CalculadoraTabelaDireta.jsx';
 import { LOGO_HEADER_URL, LOGO_SPLASH_URL } from './theme/brand.js';
 import { GRUPOS_MENU } from './data/atalhos.js';
+import SIMULADOR_BETA_HTML from './data/simuladorBetaHtml.js';
 import { RotatedImg, FotoEditor, WebcamModal } from './components/PastaExtras.jsx';
 import { salvarRascunho, lerRascunho, apagarRascunho } from './utils/rascunho.js';
 import { useVisualViewport } from './utils/useVisualViewport.js';
@@ -68,6 +69,9 @@ export default function App() {
             const ttl = remembered ? LOGIN_REMEMBER_TTL_MS : LOGIN_TTL_MS;
             return !isNaN(ts) && (Date.now() - ts) < ttl;
         } catch { return false; }
+    });
+    const [usuarioEmail, setUsuarioEmail] = useState(() => {
+        try { return localStorage.getItem('dst_login_user_email') || localStorage.getItem('dst_login_saved_email') || ''; } catch { return ''; }
     });
     const [loginTeam, setLoginTeam] = useState(() => {
         try { return localStorage.getItem('dst_login_saved_team') || ''; } catch { return ''; }
@@ -164,10 +168,17 @@ export default function App() {
         'felipemarinho.direcionalvendas@gmail.com',
         'isabellabarbosadirecionalvenda@gmail.com',
     ];
+    const normalizeEmail = (input) => (input || '').toLowerCase().trim().replace(/\s+/g, '');
     const validateLoginEmail = (input) => {
-        const norm = (input || '').toLowerCase().trim().replace(/\s+/g, '');
+        const norm = normalizeEmail(input);
         return AUTHORIZED_EMAILS.some(e => e.toLowerCase() === norm);
     };
+    // Simulador Beta: liberado somente para estes e-mails (os demais usuários nem veem o item no menu)
+    const SIMULADOR_BETA_EMAILS = [
+        'rafael.mourao@direcionalvendas.com.br',
+        'luisgustavo.direcional@gmail.com',
+    ];
+    const podeVerSimuladorBeta = SIMULADOR_BETA_EMAILS.includes(normalizeEmail(usuarioEmail));
     const handleLoginSubmit = (e) => {
         e.preventDefault();
         const teamOk = validateLoginTeam(loginTeam);
@@ -176,6 +187,7 @@ export default function App() {
             haptic('medium');
             try {
                 localStorage.setItem('dst_login_ts', String(Date.now()));
+                localStorage.setItem('dst_login_user_email', normalizeEmail(loginEmail));
                 if (loginRemember) {
                     localStorage.setItem('dst_login_remember', '1');
                     localStorage.setItem('dst_login_saved_team', loginTeam);
@@ -186,6 +198,7 @@ export default function App() {
                     localStorage.removeItem('dst_login_saved_email');
                 }
             } catch {}
+            setUsuarioEmail(normalizeEmail(loginEmail));
             setLoginOk(true);
         } else {
             haptic();
@@ -422,6 +435,7 @@ export default function App() {
     const [clientName, setClientName] = useState(() => localStorage.getItem('dst_client') || '');
     // ── Calculadora ITBI ──
     const [showCalculadoraItbiModal, setShowCalculadoraItbiModal] = useState(false);
+    const [showSimuladorBetaModal, setShowSimuladorBetaModal] = useState(false);
     useEffect(() => {
         if (!showCalculadoraItbiModal) return;
         const onMsg = (e) => { if (e.data === 'fechar-itbi') setShowCalculadoraItbiModal(false); };
@@ -2007,7 +2021,7 @@ export default function App() {
                                     { id: 'Direcional',  label: 'DIR',  action: () => setActiveBrand('Direcional'), isBtn: true },
                                     { id: 'Riva',        label: 'RIVA', action: () => setActiveBrand('Riva'),        isBtn: true },
                                     { id: 'Tabelas',     label: 'TABELAS', action: () => setShowTabelasModal(true),  isBtn: true },
-                                    { id: 'Calcular',    label: 'CALC ▾',  action: (e) => openGroupMenu('Calcular', e),    isBtn: true, members: ['TabelaDireta', 'Calculadora', 'Simulador', 'PlanilhaTD'] },
+                                    { id: 'Calcular',    label: 'CALC ▾',  action: (e) => openGroupMenu('Calcular', e),    isBtn: true, members: ['TabelaDireta', 'Calculadora', 'Simulador', 'SimuladorBeta', 'PlanilhaTD'] },
                                     { id: 'Documentos',  label: 'DOCS ▾',  action: (e) => openGroupMenu('Documentos', e),  isBtn: true, members: ['Utilitarios', 'GerarCpf'] },
                                     { id: 'Guia',        label: 'GUIA', action: () => setActiveBrand('Guia'),        isBtn: true },
                                 ];
@@ -2124,6 +2138,7 @@ export default function App() {
                         { id: 'Calculadora',  label: 'Calcular ITBI',   Icon: Calculator,      action: () => setShowCalculadoraItbiModal(true) },
                         { id: 'PlanilhaTD',   label: 'Planilha TD',     Icon: FileSpreadsheet, action: () => window.open('https://docs.google.com/spreadsheets/d/1dHU0XB_GuGE-APGPvqQ6IONnw6iMmzo6z5GrrnRCiRc/edit?usp=sharing', '_blank', 'noopener,noreferrer') },
                         { id: 'Simulador',    label: 'Simulador Caixa', Icon: Landmark,        action: () => window.open('https://simuladorhabitacao.caixa.gov.br/home', '_blank', 'noopener,noreferrer') },
+                        ...(podeVerSimuladorBeta ? [{ id: 'SimuladorBeta', label: 'Simulador Beta', Icon: FlaskConical, action: () => setShowSimuladorBetaModal(true) }] : []),
                     ] },
                     { title: 'Documentos', items: [
                         { id: 'Utilitarios',  label: 'Utilitários',     Icon: BookMarked,      action: () => setActiveBrand('Utilitarios') },
@@ -2279,10 +2294,11 @@ export default function App() {
                 const ink = dark ? '#ffffff' : '#0f172a';
                 const inkSoft = dark ? 'rgba(255,255,255,0.55)' : 'rgba(15,23,42,0.5)';
                 const iconBg = dark ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.07)';
-                const ICONS = { calc: Calculator, table: TableProperties, bank: Landmark, book: BookMarked, id: CreditCard, sheet: FileSpreadsheet };
+                const ICONS = { calc: Calculator, table: TableProperties, bank: Landmark, book: BookMarked, id: CreditCard, sheet: FileSpreadsheet, flask: FlaskConical };
                 const ACOES = {
                     itbi: () => setShowCalculadoraItbiModal(true),
                     tabelaDireta: () => setShowCalculadoraTabelaDiretaModal(true),
+                    simuladorBeta: () => setShowSimuladorBetaModal(true),
                     tabelas: () => setShowTabelasModal(true),
                     utilitarios: () => setActiveBrand('Utilitarios'),
                     cpf: handleGerarCpfNav,
@@ -2290,6 +2306,7 @@ export default function App() {
                 const runItem = (it) => {
                     haptic();
                     setGroupMenu(null);
+                    if (it.restrito === 'beta' && !podeVerSimuladorBeta) return;
                     if (it.url) window.open(it.url, '_blank', 'noopener,noreferrer');
                     else if (it.acao && ACOES[it.acao]) ACOES[it.acao]();
                 };
@@ -2350,7 +2367,7 @@ export default function App() {
                                     {sec.label && (
                                         <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: inkSoft, padding: '10px 10px 4px' }}>{sec.label}</div>
                                     )}
-                                    {sec.items.map((it) => {
+                                    {sec.items.filter(it => it.restrito !== 'beta' || podeVerSimuladorBeta).map((it) => {
                                         const Ic = ICONS[it.icon] || TableProperties;
                                         return (
                                             <button key={it.id} role="menuitem" className="gm-item" onClick={() => runItem(it)}
@@ -2535,7 +2552,7 @@ export default function App() {
                                     { id: 'Direcional',  label: 'DIRECIONAL', icon: <span style={{width:5,height:5,borderRadius:2,background:'rgba(255,255,255,0.7)',flexShrink:0,display:'inline-block'}}/>, action: () => setActiveBrand('Direcional'), isBtn: true },
                                     { id: 'Riva',        label: 'RIVA',        icon: <span style={{width:5,height:5,borderRadius:2,background:'rgba(255,255,255,0.7)',flexShrink:0,display:'inline-block'}}/>, action: () => setActiveBrand('Riva'),        isBtn: true },
                                     { id: 'Tabelas',     label: 'TABELAS',     icon: <TableProperties size={13} style={{color:'rgba(255,255,255,0.6)',flexShrink:0}}/>, action: () => setShowTabelasModal(true), isBtn: true },
-                                    { id: 'Calcular',   label: 'CALCULAR',   icon: <ChevronDown size={13} style={{color:'rgba(255,255,255,0.6)',flexShrink:0}}/>, action: (e) => openGroupMenu('Calcular', e),   isBtn: true, members: ['TabelaDireta', 'Calculadora', 'Simulador', 'PlanilhaTD'] },
+                                    { id: 'Calcular',   label: 'CALCULAR',   icon: <ChevronDown size={13} style={{color:'rgba(255,255,255,0.6)',flexShrink:0}}/>, action: (e) => openGroupMenu('Calcular', e),   isBtn: true, members: ['TabelaDireta', 'Calculadora', 'Simulador', 'SimuladorBeta', 'PlanilhaTD'] },
                                     { id: 'Documentos', label: 'DOCUMENTOS', icon: <ChevronDown size={13} style={{color:'rgba(255,255,255,0.6)',flexShrink:0}}/>, action: (e) => openGroupMenu('Documentos', e), isBtn: true, members: ['Utilitarios', 'GerarCpf'] },
                                     { id: 'Guia',        label: 'GUIA',        icon: <HelpCircle size={13} style={{color:'rgba(255,255,255,0.6)',flexShrink:0}}/>, action: () => setActiveBrand('Guia'),        isBtn: true },
                                 ];
@@ -4705,6 +4722,38 @@ document.body.onclick=function(e){if(e.target===document.body)parent.postMessage
                                 );
                             })}
                         </div>
+                    </div>
+                </div>
+            )}
+
+            {/* ── MODAL: Simulador Beta (acesso restrito por e-mail) ── */}
+            {showSimuladorBetaModal && podeVerSimuladorBeta && (
+                <div className="fixed inset-0 z-[70] flex items-center justify-center p-2 sm:p-4 zoom-origin-in"
+                    style={{ paddingTop: 'max(8px, env(safe-area-inset-top, 0px))', paddingBottom: 'max(8px, env(safe-area-inset-bottom, 0px))', background: 'rgba(15,23,42,0.65)', backdropFilter: 'blur(12px) saturate(160%)', WebkitBackdropFilter: 'blur(12px) saturate(160%)' }}
+                    onClick={() => setShowSimuladorBetaModal(false)}
+                >
+                    <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="modal-slide-open w-full flex flex-col"
+                        style={{ maxWidth: 800, height: '94vh', borderRadius: 20, overflow: 'hidden', background: modoNoturno ? '#0f172a' : '#ffffff', boxShadow: '0 24px 64px rgba(0,0,0,0.4)' }}
+                    >
+                        <div className="flex items-center gap-3 px-4 py-3 shrink-0" style={{ borderBottom: `1px solid ${modoNoturno ? '#1e293b' : '#e2e8f0'}` }}>
+                            <div className="flex-1 min-w-0">
+                                <p className="text-[11px] font-bold uppercase tracking-widest truncate" style={{ color: '#007aff' }}>Calcular · Acesso restrito</p>
+                                <h2 className="font-black text-lg truncate" style={{ color: modoNoturno ? '#f1f5f9' : '#1e293b' }}>Simulador Beta</h2>
+                            </div>
+                            <button onClick={() => setShowSimuladorBetaModal(false)} aria-label="Fechar"
+                                className="w-11 h-11 rounded-xl flex items-center justify-center transition-all active:scale-90 shrink-0"
+                                style={{ background: modoNoturno ? '#1e293b' : '#f8fafc' }}>
+                                <X size={20} color={modoNoturno ? '#94a3b8' : '#64748b'} />
+                            </button>
+                        </div>
+                        <iframe
+                            srcDoc={SIMULADOR_BETA_HTML}
+                            title="Simulador Beta"
+                            className="w-full border-0 flex-1"
+                            style={{ background: '#f3f6f9' }}
+                        />
                     </div>
                 </div>
             )}
